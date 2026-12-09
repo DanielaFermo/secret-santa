@@ -191,6 +191,12 @@ body:has(.screen-pick:not([hidden])) { background: var(--lilac); }
   transition: width 0.3s;
 }
  
+#new-btn {
+  position: sticky;
+  bottom: 16px;
+}
+
+
 /* ---------- Reveal ---------- */
 .pill {
   margin: 0;
@@ -283,7 +289,7 @@ body:has(.screen-pick:not([hidden])) { background: var(--lilac); }
   <main id="screen-done" class="screen screen-add" hidden>
     <h1 class="title pink">All done!</h1>
     <p class="hint">Everyone knows who they're buying for. Merry Christmas!</p>
-    <button id="new-btn" class="big-btn pink-btn">New draw</button>
+    <button id="new-btn" class="big-btn pink-btn" >New draw</button>
   </main>
  
   <script>
