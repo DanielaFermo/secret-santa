@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secret Santa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Bubbles&family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+/* ---------- Colours ---------- */
+:root {
+  --ink: #1B1446;
+  --pink: #FF4FA3;
+  --purple: #7B5CFF;
+  --blue: #2EC5E6;
+  --yellow: #FFE36E;
+  --sky: #CDF1FF;
+  --lilac: #E7E0FF;
+  --night: #241A5C;
+}
+ 
+* { box-sizing: border-box; }
+ 
+body {
+  margin: 0;
+  font-family: 'Baloo 2', sans-serif;
+  color: var(--ink);
+  background: var(--sky);
+}
+ 
+/* ---------- Screens ---------- */
+.screen {
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.screen[hidden] { display: none; }
+.screen-add { background: var(--sky); }
+.screen-pick { background: var(--lilac); }
+.screen-dark { background: var(--night); color: #fff; justify-content: center; }
+body:has(.screen-dark:not([hidden])) { background: var(--night); }
+body:has(.screen-pick:not([hidden])) { background: var(--lilac); }
+ 
+/* ---------- Text ---------- */
+.eyebrow { margin: 0; font-weight: 700; letter-spacing: 3px; color: #7B2FD6; }
+.title {
+  margin: 0;
+  font-family: 'Rubik Bubbles', sans-serif;
+  font-weight: 400;
+  font-size: 48px;
+  line-height: 1.05;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+.title.big { font-size: 64px; }
+.pink { color: var(--pink); }
+.purple { color: var(--purple); }
+.yellow { color: var(--yellow); text-shadow: 4px 4px 0 var(--pink); }
+.hint { margin: 0; font-size: 16px; color: #3A3270; }
+.hint.light { color: #CFC6FF; font-size: 18px; }
+.bold { font-weight: 700; }
+.error { margin: 0; min-height: 20px; color: #C0144F; font-weight: 700; font-size: 14px; }
+ 
+/* ---------- Card with the form ---------- */
+.card {
+  width: 100%;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  box-shadow: 5px 5px 0 var(--ink);
+  padding: 16px;
+  text-align: left;
+}
+.add-row label { font-weight: 700; font-size: 16px; }
+.row { display: flex; gap: 8px; margin-top: 8px; }
+.row input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0 16px;
+  font: 500 16px 'Baloo 2', sans-serif;
+  background: #F3FBFF;
+}
+.round-btn {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: linear-gradient(#9DF0FF, var(--blue));
+  font-size: 26px;
+  cursor: pointer;
+}
+ 
+/* ---------- Name chips ---------- */
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+.chip:nth-child(4n+1) { background: #FFE3F1; }
+.chip:nth-child(4n+2) { background: #E7E0FF; }
+.chip:nth-child(4n+3) { background: #D6F7FF; }
+.chip:nth-child(4n+4) { background: #FFF6C9; }
+.chip button {
+  width: 24px; height: 24px;
+  border-radius: 50%; border: 0;
+  background: var(--ink); color: #fff;
+  cursor: pointer;
+}
+ 
+/* ---------- Glossy Y2K buttons ---------- */
+.big-btn {
+  width: 100%;
+  margin-top: auto;
+  padding: 16px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  font-family: 'Rubik Bubbles', sans-serif;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 5px 5px 0 var(--ink);
+}
+.big-btn:active { transform: translate(3px, 3px); box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 2px 2px 0 var(--ink); }
+.pink-btn { background: linear-gradient(#FFA6D3, var(--pink) 55%, #E0247F); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.blue-btn { background: linear-gradient(#B4F3FF, var(--blue) 55%, #1394B3); color: var(--ink); }
+.screen-dark .big-btn { margin-top: 24px; }
+.link-btn { background: none; border: 0; font: 700 15px 'Baloo 2', sans-serif; color: #5A1FA3; text-decoration: underline; cursor: pointer; padding: 8px; }
+.link-btn.light { color: #CFC6FF; }
+ 
+/* ---------- Grid of people ---------- */
+.grid { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.person {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 14px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font: 700 18px 'Baloo 2', sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+.avatar {
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Rubik Bubbles', sans-serif;
+  font-size: 26px; color: #fff;
+  text-shadow: 1px 1px 0 var(--ink);
+}
+.person:nth-child(3n+1) .avatar { background: linear-gradient(#FFB8DC, var(--pink)); }
+.person:nth-child(3n+2) .avatar { background: linear-gradient(#C9BBFF, var(--purple)); }
+.person:nth-child(3n+3) .avatar { background: linear-gradient(#B4F3FF, var(--blue)); }
+.person:disabled {
+  background: #D9D2F5;
+  border-style: dashed;
+  border-color: #8A82B8;
+  box-shadow: none;
+  color: #6A6396;
+  cursor: default;
+}
+.person:disabled .avatar { background: #F2EEFF; border-color: #8A82B8; color: #2E9E5B; text-shadow: none; }
+ 
+/* ---------- Progress bar ---------- */
+.progress {
+  width: 100%;
+  margin-top: auto;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 6px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.progress-bar {
+  height: 18px;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(#FFE89A, #FFC93D);
+  border: 2px solid var(--ink);
+  transition: width 0.3s;
+}
+ 
+/* ---------- Reveal ---------- */
+.pill {
+  margin: 0;
+  background: #3A2E85;
+  border: 2px solid #7B6FD0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #E6E1FF;
+}
+</style>
+</head>
+<body>
+ 
+  <!-- SCREEN 1: add names -->
+  <main id="screen-add" class="screen screen-add">
+    <p class="eyebrow">CHRISTMAS 2026</p>
+    <h1 class="title pink">Secret Santa</h1>
+ 
+    <svg class="art" role="img" aria-label="A pile of wrapped presents" viewBox="0 0 220 140" width="220" height="140">
+      <rect x="20" y="86" width="56" height="48" rx="6" fill="#7B5CFF" stroke="#1B1446" stroke-width="3"/>
+      <rect x="43" y="86" width="10" height="48" fill="#CDF1FF" stroke="#1B1446" stroke-width="2"/>
+      <rect x="66" y="40" width="88" height="94" rx="8" fill="#FF4FA3" stroke="#1B1446" stroke-width="3"/>
+      <rect x="60" y="30" width="100" height="22" rx="6" fill="#FF8FC8" stroke="#1B1446" stroke-width="3"/>
+      <rect x="104" y="30" width="12" height="104" fill="#FFE36E" stroke="#1B1446" stroke-width="2"/>
+      <ellipse cx="96" cy="22" rx="16" ry="10" fill="#FFE36E" stroke="#1B1446" stroke-width="3"/>
+      <ellipse cx="124" cy="22" rx="16" ry="10" fill="#FFE36E" stroke="#1B1446" stroke-width="3"/>
+      <circle cx="110" cy="26" r="6" fill="#FFD23F" stroke="#1B1446" stroke-width="3"/>
+      <rect x="146" y="78" width="54" height="56" rx="6" fill="#2EC5E6" stroke="#1B1446" stroke-width="3"/>
+      <rect x="146" y="100" width="54" height="10" fill="#fff" stroke="#1B1446" stroke-width="2"/>
+    </svg>
+ 
+    <section class="card">
+      <form id="add-form" class="add-row">
+        <label for="name-input">Who's in this year?</label>
+        <div class="row">
+          <input id="name-input" type="text" placeholder="Type a name" autocomplete="off" maxlength="30">
+          <button type="submit" class="round-btn" aria-label="Add name">+</button>
+        </div>
+      </form>
+      <p id="add-error" class="error" role="alert"></p>
+      <ul id="name-list" class="chips"></ul>
+    </section>
+ 
+    <p id="count-text" class="hint"></p>
+    <button id="draw-btn" class="big-btn pink-btn">Draw names</button>
+  </main>
+ 
+  <!-- SCREEN 2: pick your name -->
+  <main id="screen-pick" class="screen screen-pick" hidden>
+    <svg class="art" role="img" aria-label="Santa hat" viewBox="0 0 120 90" width="110" height="82">
+      <path d="M18 66 C30 20 70 4 100 26 C86 30 80 44 84 66 Z" fill="#FF4FA3" stroke="#1B1446" stroke-width="3"/>
+      <rect x="8" y="62" width="88" height="20" rx="10" fill="#fff" stroke="#1B1446" stroke-width="3"/>
+      <circle cx="104" cy="28" r="11" fill="#fff" stroke="#1B1446" stroke-width="3"/>
+    </svg>
+    <h1 class="title purple">Who are you?</h1>
+    <p class="hint">Tap your name, then pass the phone on</p>
+ 
+    <div id="person-grid" class="grid"></div>
+ 
+    <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+    <p id="progress-text" class="hint bold"></p>
+    <button id="restart-btn" class="link-btn">Start again</button>
+  </main>
+ 
+  <!-- SCREEN 3: check it's the right person -->
+  <main id="screen-check" class="screen screen-dark" hidden>
+    <p class="hint light">Only this person should look</p>
+    <h1 id="check-name" class="title yellow"></h1>
+    <button id="reveal-btn" class="big-btn blue-btn">Yes, it's me</button>
+    <button id="back-btn" class="link-btn light">Not me, go back</button>
+  </main>
+ 
+  <!-- SCREEN 4: reveal -->
+  <main id="screen-reveal" class="screen screen-dark" hidden>
+    <p id="reveal-intro" class="hint light"></p>
+    <svg class="art" role="img" aria-label="A shiny Christmas bauble" viewBox="0 0 220 240" width="200" height="218">
+      <line x1="110" y1="0" x2="110" y2="30" stroke="#FFE36E" stroke-width="3"/>
+      <rect x="88" y="28" width="44" height="26" rx="6" fill="#D9DEE8" stroke="#1B1446" stroke-width="3"/>
+      <circle cx="110" cy="140" r="90" fill="#FF4FA3" stroke="#1B1446" stroke-width="4"/>
+      <path d="M24 120 Q110 150 196 120" fill="none" stroke="#FFE36E" stroke-width="10"/>
+      <path d="M22 160 Q110 190 198 160" fill="none" stroke="#9DF0FF" stroke-width="10"/>
+      <ellipse cx="72" cy="86" rx="22" ry="12" fill="#fff" opacity="0.45" transform="rotate(-30 72 86)"/>
+    </svg>
+    <h1 id="reveal-name" class="title yellow big"></h1>
+    <p class="pill">Keep it secret, don't let anyone see</p>
+    <button id="hide-btn" class="big-btn blue-btn">Hide and pass on</button>
+  </main>
+ 
+  <!-- SCREEN 5: everyone is done -->
+  <main id="screen-done" class="screen screen-add" hidden>
+    <h1 class="title pink">All done!</h1>
+    <p class="hint">Everyone knows who they're buying for. Merry Christmas!</p>
+    <button id="new-btn" class="big-btn pink-btn">New draw</button>
+  </main>
+ 
+  <script>
+// ===== Secret Santa =====
+// No login, no server. Everything stays on this phone.
+ 
+// ---------- State ----------
+let names = [];        // everyone taking part, e.g. ["Daniela", "Joaquim"]
+let pairs = {};        // who buys for who, e.g. { "Daniela": "Pedro" }
+let done = [];         // names that have already seen their result
+let current = null;    // the person holding the phone right now
+ 
+// ---------- Save / load (so a page refresh doesn't lose the draw) ----------
+function save() {
+  try {
+    localStorage.setItem('secret-santa', JSON.stringify({ names, pairs, done }));
+  } catch (e) { /* storage blocked: app still works, just not after refresh */ }
+}
+ 
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem('secret-santa'));
+    if (data) {
+      names = data.names || [];
+      pairs = data.pairs || {};
+      done = data.done || [];
+    }
+  } catch (e) { /* ignore broken data */ }
+}
+ 
+// ---------- The draw ----------
+// Shuffle the names, then each person buys for the next one in the list.
+// The last person buys for the first. This way:
+//  - nobody gets themselves
+//  - everyone gives one gift and gets one gift
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+ 
+function drawNames() {
+  const order = shuffle(names);
+  pairs = {};
+  for (let i = 0; i < order.length; i++) {
+    const giver = order[i];
+    const receiver = order[(i + 1) % order.length];
+    pairs[giver] = receiver;
+  }
+  done = [];
+  save();
+}
+ 
+// ---------- Screens ----------
+const screens = ['add', 'pick', 'check', 'reveal', 'done'];
+ 
+function show(name) {
+  screens.forEach(s => {
+    document.getElementById('screen-' + s).hidden = (s !== name);
+  });
+  window.scrollTo(0, 0);
+}
+ 
+// ---------- Screen 1: add names ----------
+const form = document.getElementById('add-form');
+const input = document.getElementById('name-input');
+const errorText = document.getElementById('add-error');
+const list = document.getElementById('name-list');
+const countText = document.getElementById('count-text');
+ 
+function renderNames() {
+  list.innerHTML = '';
+  names.forEach((name, index) => {
+    const li = document.createElement('li');
+    li.className = 'chip';
+    li.textContent = name; // textContent is safe: no HTML from the user runs
+ 
+    const remove = document.createElement('button');
+    remove.textContent = 'x';
+    remove.setAttribute('aria-label', 'Remove ' + name);
+    remove.addEventListener('click', () => {
+      names.splice(index, 1);
+      save();
+      renderNames();
+    });
+ 
+    li.appendChild(remove);
+    list.appendChild(li);
+  });
+ 
+  countText.textContent = names.length < 3
+    ? 'Add at least 3 people'
+    : names.length + ' people · nobody can draw themselves';
+}
+ 
+form.addEventListener('submit', (event) => {
+  event.preventDefault(); // stop the page reloading
+  const name = input.value.trim();
+ 
+  if (name === '') {
+    errorText.textContent = 'Type a name first';
+    return;
+  }
+  const alreadyThere = names.some(n => n.toLowerCase() === name.toLowerCase());
+  if (alreadyThere) {
+    errorText.textContent = name + ' is already on the list';
+    return;
+  }
+ 
+  names.push(name);
+  input.value = '';
+  errorText.textContent = '';
+  save();
+  renderNames();
+  input.focus();
+});
+ 
+input.addEventListener('input', () => { errorText.textContent = ''; });
+ 
+document.getElementById('draw-btn').addEventListener('click', () => {
+  if (names.length < 3) {
+    errorText.textContent = 'You need at least 3 people';
+    return;
+  }
+  drawNames();
+  renderPeople();
+  show('pick');
+});
+ 
+// ---------- Screen 2: pick your name ----------
+const grid = document.getElementById('person-grid');
+ 
+function renderPeople() {
+  grid.innerHTML = '';
+  names.forEach(name => {
+    const button = document.createElement('button');
+    button.className = 'person';
+ 
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+ 
+    const label = document.createElement('span');
+ 
+    if (done.includes(name)) {
+      button.disabled = true;
+      avatar.textContent = '✓';
+      label.textContent = name + ' · done';
+    } else {
+      avatar.textContent = name.charAt(0).toUpperCase();
+      label.textContent = name;
+      button.addEventListener('click', () => {
+        current = name;
+        document.getElementById('check-name').textContent = 'Are you ' + name + '?';
+        show('check');
+      });
+    }
+ 
+    button.appendChild(avatar);
+    button.appendChild(label);
+    grid.appendChild(button);
+  });
+ 
+  const percent = (done.length / names.length) * 100;
+  document.getElementById('progress-bar').style.width = percent + '%';
+  const left = names.length - done.length;
+  document.getElementById('progress-text').textContent =
+    done.length + ' of ' + names.length + ' done · ' + left + ' to go';
+}
+ 
+document.getElementById('restart-btn').addEventListener('click', () => {
+  if (confirm('Start again? The current draw will be lost.')) {
+    pairs = {};
+    done = [];
+    save();
+    renderNames();
+    show('add');
+  }
+});
+ 
+// ---------- Screen 3: are you sure it's you? ----------
+document.getElementById('back-btn').addEventListener('click', () => {
+  current = null;
+  show('pick');
+});
+ 
+document.getElementById('reveal-btn').addEventListener('click', () => {
+  document.getElementById('reveal-intro').textContent = current + ", you're buying for";
+  document.getElementById('reveal-name').textContent = pairs[current];
+  show('reveal');
+});
+ 
+// ---------- Screen 4: reveal ----------
+document.getElementById('hide-btn').addEventListener('click', () => {
+  done.push(current);
+  current = null;
+  save();
+ 
+  // clear the name so it isn't left on the page
+  document.getElementById('reveal-name').textContent = '';
+ 
+  if (done.length === names.length) {
+    show('done');
+  } else {
+    renderPeople();
+    show('pick');
+  }
+});
+ 
+// ---------- Screen 5: all done ----------
+document.getElementById('new-btn').addEventListener('click', () => {
+  names = [];
+  pairs = {};
+  done = [];
+  save();
+  renderNames();
+  show('add');
+});
+ 
+// ---------- Start ----------
+load();
+renderNames();
+if (Object.keys(pairs).length > 0 && done.length < names.length) {
+  renderPeople();
+  show('pick'); // a draw was in progress: carry on
+} else {
+  show('add');
+}
+</script>
+</body>
+</html>
+ 
